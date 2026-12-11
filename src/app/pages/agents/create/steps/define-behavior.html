@@ -1,0 +1,215 @@
+<div class="grid gap-4 lg:grid-cols-[1fr_300px] xl:grid-cols-[1fr_340px]">
+  <section class="flex flex-col rounded-xl bg-white p-4 sm:p-5">
+    <div class="flex flex-wrap items-start justify-between gap-3">
+      <div>
+        <h2 class="wiz-title">Define Behavior</h2>
+        <p class="wiz-sub">Configure how your AI agent thinks and responds</p>
+      </div>
+      <div class="flex rounded-md bg-[#f4f4f5] p-0.5 text-[10.5px]" role="tablist">
+        <button
+          type="button"
+          role="tab"
+          class="rounded px-3 py-1 transition"
+          [attr.aria-selected]="settings().mode === 'simple'"
+          [class]="settings().mode === 'simple' ? 'bg-white text-ink shadow-sm' : 'text-[#52525b]'"
+          (click)="setMode('simple')"
+        >
+          Simple Mode
+        </button>
+        <button
+          type="button"
+          role="tab"
+          class="rounded px-3 py-1 transition"
+          [attr.aria-selected]="settings().mode === 'advanced'"
+          [class]="
+            settings().mode === 'advanced' ? 'bg-white text-ink shadow-sm' : 'text-[#52525b]'
+          "
+          (click)="setMode('advanced')"
+        >
+          Advanced Prompt
+        </button>
+      </div>
+    </div>
+
+    @if (settings().mode === 'simple') {
+      <div class="mt-4 flex-1 space-y-3 border-t border-dashed border-line pt-4">
+        <div class="rounded-lg bg-[#f4f4f5] p-3">
+          <h3 class="text-[11px] font-medium text-ink">Agent Tone</h3>
+          <div class="mt-2.5 flex flex-wrap gap-2" role="radiogroup" aria-label="Agent tone">
+            @for (t of tones; track t) {
+              <button
+                type="button"
+                role="radio"
+                [attr.aria-checked]="settings().tone === t"
+                class="min-w-[96px] rounded-full border px-4 py-1.5 text-[10.5px] transition"
+                [class]="
+                  settings().tone === t
+                    ? 'border-brand-600 bg-brand-600 text-white'
+                    : 'border-line bg-white text-ink hover:border-brand-300'
+                "
+                (click)="update({ tone: t })"
+              >
+                {{ t }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="rounded-lg bg-[#f4f4f5] p-3">
+          <h3 class="text-[11px] font-medium text-ink">AI Personality</h3>
+          <div class="mt-2.5 flex flex-wrap gap-2" role="radiogroup" aria-label="AI personality">
+            @for (p of personalities; track p) {
+              <button
+                type="button"
+                role="radio"
+                [attr.aria-checked]="settings().personality === p"
+                class="min-w-[96px] rounded-full border px-4 py-1.5 text-[10.5px] transition"
+                [class]="
+                  settings().personality === p
+                    ? 'border-brand-600 bg-brand-600 text-white'
+                    : 'border-line bg-white text-ink hover:border-brand-300'
+                "
+                (click)="update({ personality: p })"
+              >
+                {{ p }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="rounded-lg bg-[#f4f4f5] p-3">
+          <h3 class="text-[11px] font-medium text-ink">Customer Handling Rules</h3>
+          <div class="mt-2.5 grid gap-2 md:grid-cols-2">
+            @for (r of rules; track r.id) {
+              <div
+                class="flex items-center justify-between gap-3 rounded-md bg-white px-3 py-2 text-[10.5px] text-ink"
+              >
+                <span>{{ r.label }}</span>
+                <app-toggle
+                  [label]="r.label"
+                  [checked]="!!settings().rules[r.id]"
+                  (checkedChange)="setRule(r.id, $event)"
+                />
+              </div>
+            }
+          </div>
+        </div>
+      </div>
+    } @else {
+      <div class="mt-4 flex-1 rounded-lg bg-[#f4f4f5] p-3">
+        <div class="flex items-center justify-between pb-2">
+          <label for="instructions" class="wiz-title">AI Instructions</label>
+          <button
+            type="button"
+            class="btn-outline !px-4 !py-1.5 !text-[10.5px]"
+            [disabled]="improving()"
+            (click)="improve()"
+          >
+            <app-icon name="star4" [size]="13" class="text-brand-600" />
+            {{ improving() ? 'Improving…' : 'Improve' }}
+          </button>
+        </div>
+        <textarea
+          id="instructions"
+          class="h-[300px] w-full resize-none rounded-lg border border-line bg-white p-4 text-[11.5px] leading-[1.6] text-ink outline-none focus:border-brand-400 sm:h-[340px]"
+          [value]="draft.instructions()"
+          (input)="editPrompt($any($event.target).value)"
+        ></textarea>
+        <div class="mt-1 text-right text-[10px] text-muted">
+          {{ draft.instructions().length }} characters
+        </div>
+      </div>
+    }
+
+    <app-wizard-actions
+      class="pt-4"
+      [nextDisabled]="settings().mode === 'advanced' && draft.instructions().trim().length < 20"
+      (back)="back()"
+      (next)="next()"
+    />
+  </section>
+
+  @if (settings().mode === 'simple') {
+    <aside class="self-start rounded-xl bg-white p-4">
+      <h2 class="wiz-title flex items-center gap-1.5">
+        <app-icon name="star4" [size]="14" class="text-brand-600" /> AI Configuration Summary
+      </h2>
+      <dl class="mt-3 space-y-2 rounded-lg bg-gradient-to-b from-[#f4f4f5] to-[#f7eef8] p-2.5">
+        @for (
+          item of [
+            { label: 'Tone', value: settings().tone },
+            { label: 'Personality', value: settings().personality },
+            { label: 'Languages', value: languages() },
+            { label: 'Response Style', value: responseStyle() },
+          ];
+          track item.label
+        ) {
+          <div class="rounded-md border border-line bg-white px-3 py-2.5">
+            <dt class="text-[10px] text-[#52525b]">{{ item.label }}</dt>
+            <dd class="mt-1 text-[11px] font-medium text-ink">{{ item.value }}</dd>
+          </div>
+        }
+      </dl>
+
+      <h3 class="wiz-title mt-4">Enabled Capabilities</h3>
+      <ul class="mt-2 space-y-1.5">
+        @for (c of capabilities(); track c) {
+          <li
+            class="flex items-center gap-2 rounded-md bg-[#f4f4f5] px-3 py-2 text-[10.5px] text-ink"
+          >
+            <span class="grid size-4 place-items-center rounded-full border-[1.5px] border-ink">
+              <app-icon name="check" [size]="9" [stroke]="3" />
+            </span>
+            {{ c }}
+          </li>
+        } @empty {
+          <li class="rounded-md bg-[#f4f4f5] px-3 py-3 text-center text-[10.5px] text-muted">
+            Turn on a rule to enable capabilities
+          </li>
+        }
+      </ul>
+    </aside>
+  } @else {
+    <aside class="self-start rounded-xl bg-white p-4">
+      <h2 class="wiz-title flex items-center gap-1.5">
+        <app-icon name="star4" [size]="14" class="text-brand-600" /> AI Suggestions
+      </h2>
+      <div class="mt-3 space-y-2 rounded-lg bg-gradient-to-b from-[#f4f4f5] to-[#f5edf9] p-2.5">
+        @for (s of suggestions; track s.label) {
+          <button
+            type="button"
+            (click)="apply(s)"
+            [disabled]="applied().includes(s.label)"
+            class="flex w-full items-center justify-between gap-2 rounded-md border border-line bg-white px-3 py-2.5 text-left text-[10.5px] text-ink transition hover:border-brand-300 disabled:opacity-60"
+          >
+            {{ s.label }}
+            @if (applied().includes(s.label)) {
+              <app-icon name="check" [size]="13" [stroke]="2.2" class="text-[#16a34a]" />
+            }
+          </button>
+        }
+      </div>
+
+      <div class="mt-3 grid grid-cols-3 gap-2">
+        <div class="rounded-lg border border-line p-2 text-center">
+          <div class="text-[14px] font-semibold text-ink">
+            <span class="text-[#f59e0b]">✦</span> {{ quality() }}
+          </div>
+          <div class="text-[9.5px] text-[#52525b]">Prompt Quality</div>
+        </div>
+        <div class="rounded-lg border border-line p-2 text-center">
+          <div class="text-[14px] font-semibold text-ink">
+            <span class="text-[10px] text-[#22c55e]">●</span> {{ clarity() }}
+          </div>
+          <div class="text-[9.5px] text-[#52525b]">Clarity Index</div>
+        </div>
+        <div class="rounded-lg border border-line p-2 text-center">
+          <div class="text-[14px] font-semibold text-ink">
+            <span class="text-[11px] text-brand-500">⊕</span> Pro
+          </div>
+          <div class="text-[9.5px] text-[#52525b]">Tone Score</div>
+        </div>
+      </div>
+    </aside>
+  }
+</div>

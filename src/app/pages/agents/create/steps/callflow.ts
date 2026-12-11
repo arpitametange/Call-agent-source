@@ -26,7 +26,8 @@ import { AgentDraftService } from '../../../../core/services/agent-draft.service
       <section class="rounded-xl bg-white p-3">
         <div class="mb-2 flex items-center justify-between px-1">
           <span class="text-[10.5px] text-[#52525b]"
-            >Drag nodes to rearrange · click a library item to add it after the selected node</span
+            >Click a node to configure it · drag to rearrange · pick from the library to add a
+            step</span
           >
           <button
             type="button"
@@ -36,7 +37,12 @@ import { AgentDraftService } from '../../../../core/services/agent-draft.service
             Start over
           </button>
         </div>
-        <app-flow-canvas [initialNodes]="flow.nodes" [initialEdges]="flow.edges" [height]="480" />
+        <app-flow-canvas
+          [initialNodes]="flow.nodes"
+          [initialEdges]="flow.edges"
+          [height]="480"
+          (flowChange)="draft.flow.set($event)"
+        />
         <app-wizard-actions
           class="mt-3 border-t border-line pt-3"
           nextLabel="Test Agent"

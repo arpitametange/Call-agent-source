@@ -18,18 +18,29 @@
     </div>
 
     <div class="flex-1 p-4 sm:p-5">
-      @if (draft.collections().length) {
-        <div class="mb-4 flex flex-wrap items-center gap-2">
-          <span class="text-[10.5px] text-[#52525b]">Linked:</span>
-          @for (c of draft.collections(); track c) {
-            <span
-              class="inline-flex items-center gap-1 rounded-full bg-brand-100 px-2.5 py-0.5 text-[10.5px] text-brand-700"
+      @if (linked().length) {
+        <h3 class="mb-2 text-[11px] text-ink">Selected Knowledge</h3>
+        <div class="mb-5 grid grid-cols-2 gap-2 md:grid-cols-4">
+          @for (item of linked(); track item.name) {
+            <div
+              class="group relative flex items-center gap-2 rounded-md border border-line bg-white px-2.5 py-2"
             >
-              {{ c }}
-              <button type="button" (click)="unlink(c)" [attr.aria-label]="'Unlink ' + c">
-                <app-icon name="x" [size]="11" [stroke]="2" />
+              <span class="grid size-6 shrink-0 place-items-center rounded bg-[#2563eb] text-white">
+                <app-icon name="file" [size]="13" [stroke]="2" />
+              </span>
+              <span class="min-w-0">
+                <span class="block truncate text-[10.5px] text-ink">{{ item.name }}</span>
+                <span class="block text-[9.5px] text-[#52525b]">{{ item.meta }}</span>
+              </span>
+              <button
+                type="button"
+                class="absolute -top-1.5 -right-1.5 hidden size-4 place-items-center rounded-full bg-ink text-white group-hover:grid focus:grid"
+                (click)="unlink(item.name)"
+                [attr.aria-label]="'Remove ' + item.name"
+              >
+                <app-icon name="x" [size]="9" [stroke]="2.5" />
               </button>
-            </span>
+            </div>
           }
         </div>
       }
@@ -227,7 +238,16 @@
             @if (libraryTab() === 'Collections') {
               <app-folder-icon [size]="34" />
             } @else {
-              <span class="grid size-[34px] place-items-center"><app-doc-icon [size]="24" /></span>
+              <input
+                type="checkbox"
+                class="size-3.5 shrink-0 accent-brand-600"
+                tabindex="-1"
+                aria-hidden="true"
+                [checked]="picked().includes(item.name)"
+              />
+              <span class="grid size-7 shrink-0 place-items-center text-ink">
+                <app-icon [name]="libraryTab() === 'Websites' ? 'globe' : 'file'" [size]="20" />
+              </span>
             }
             <span class="min-w-0 flex-1">
               <span class="block truncate text-[11.5px] text-ink">{{ item.name }}</span>

@@ -30,11 +30,12 @@ const LIBRARY = {
     (name) => ({ name, meta: '24 Documents', when: '2 days ago' }),
   ),
   Documents: [
-    { name: 'Home loan eligibility.pdf', meta: '1.2 MB', when: '3 days ago' },
-    { name: 'RERA guidelines 2026.pdf', meta: '3.4 MB', when: '1 week ago' },
-    { name: 'Objection handling playbook.docx', meta: '0.8 MB', when: '2 weeks ago' },
-    { name: 'Site visit checklist.docx', meta: '0.3 MB', when: '2 weeks ago' },
-  ],
+    'Price Knowledge',
+    'FAQ Collection',
+    'Compliance & Legal',
+    'Onboarding Doc',
+    'Products Details',
+  ].map((name) => ({ name, meta: '24 Documents', when: '2 days ago' })),
   Websites: [
     { name: 'acmehealthclinic.com', meta: '18 pages', when: '4 days ago' },
     { name: 'premiumproperties.in', meta: '42 pages', when: '1 week ago' },
@@ -70,6 +71,14 @@ export class KnowledgeBaseStep implements OnInit, OnDestroy {
   libraryItems = computed(() => {
     const q = this.librarySearch().toLowerCase();
     return LIBRARY[this.libraryTab() as LibraryTab].filter((i) => i.name.toLowerCase().includes(q));
+  });
+
+  // everything picked from the library, shown as cards above the upload area
+  linked = computed(() => {
+    const all = Object.values(LIBRARY).flat();
+    return this.draft
+      .collections()
+      .map((name) => all.find((i) => i.name === name) ?? { name, meta: '', when: '' });
   });
 
   hasSources = computed(

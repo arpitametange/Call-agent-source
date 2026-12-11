@@ -27,6 +27,22 @@ Behavior Rules:
 - Use English + Hindi
 - Resume workflow after interruptions`;
 
+export interface BehaviorSettings {
+  mode: 'simple' | 'advanced';
+  tone: string;
+  personality: string;
+  rules: Record<string, boolean>;
+}
+
+export const HANDLING_RULES = [
+  { id: 'kb', label: 'Use Knowledge Base for customer questions', capability: 'KB Answers' },
+  { id: 'resume', label: 'Resume workflow automatically after interruptions', capability: 'Workflow Resume' },
+  { id: 'escalate', label: 'Transfer angry customers to human agents', capability: 'Human Escalation' },
+  { id: 'short', label: 'Keep responses short and natural', capability: 'Short Replies' },
+  { id: 'objections', label: 'Handle objections naturally', capability: 'Objection Handling' },
+  { id: 'oneQuestion', label: 'Ask one question at a time', capability: 'Smart Follow-Ups' },
+];
+
 export const STEPS = [
   { path: 'basic', title: 'Basic Set Up', subtitle: 'Agent Basics' },
   { path: 'behavior', title: 'Define Behavior', subtitle: 'Agent Personality' },
@@ -48,6 +64,7 @@ export class AgentDraftService {
     goal: '',
   });
   readonly instructions = signal(DEFAULT_INSTRUCTIONS);
+  readonly behavior = signal<BehaviorSettings>(defaultBehavior());
   readonly voice = signal({ id: 'satish', speed: 1, emotion: 68 });
   readonly files = signal<KnowledgeFile[]>([
     { name: 'Faq.Pdf', size: '2.4 MB' },
@@ -75,10 +92,20 @@ export class AgentDraftService {
       goal: '',
     });
     this.instructions.set(DEFAULT_INSTRUCTIONS);
+    this.behavior.set(defaultBehavior());
     this.voice.set({ id: 'satish', speed: 1, emotion: 68 });
     this.urls.set([]);
     this.collections.set([]);
     this.flow.set(null);
     this.completed.set(0);
   }
+}
+
+function defaultBehavior(): BehaviorSettings {
+  return {
+    mode: 'simple',
+    tone: 'Professional',
+    personality: 'Conversational',
+    rules: Object.fromEntries(HANDLING_RULES.map((r) => [r.id, true])),
+  };
 }

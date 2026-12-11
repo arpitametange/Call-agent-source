@@ -117,6 +117,7 @@
               [style.width.px]="NW"
               [style.height.px]="NH"
               (click)="$event.stopPropagation()"
+              (dblclick)="openConfig(n.id)"
             >
               <div
                 class="flex cursor-grab items-center gap-2 rounded-t-md bg-[#f4f4f5] px-3 py-2 text-[12px] text-ink active:cursor-grabbing"
@@ -126,7 +127,13 @@
               >
                 <app-icon [name]="m.icon" [size]="15" />{{ header(n.type) }}
               </div>
-              <div class="px-3 pt-1.5 text-[11px] font-medium text-ink">{{ n.title }}</div>
+              <div
+                class="px-3 pt-1.5 text-[11px] font-medium text-ink"
+                [class.cursor-pointer]="!readonly()"
+                (click)="selected.set(n.id); openConfig(n.id)"
+              >
+                {{ n.title }}
+              </div>
               <div
                 class="mt-1.5 border-t border-line px-3 pt-1.5 text-[10px] text-[#52525b] truncate"
               >
@@ -161,3 +168,5 @@
     </div>
   </div>
 </div>
+
+<app-node-config [node]="editing()" (save)="saveConfig($event)" (close)="editing.set(null)" />

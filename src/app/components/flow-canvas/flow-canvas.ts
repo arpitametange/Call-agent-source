@@ -4,10 +4,12 @@ import {
   ElementRef,
   computed,
   input,
+  output,
   signal,
   viewChild,
 } from '@angular/core';
 import { Icon } from '../icon/icon';
+import { NodeConfig } from '../node-config/node-config';
 
 export interface FlowNodeType {
   type: string;
@@ -24,6 +26,7 @@ export interface FlowNode {
   subtitle: string;
   x: number;
   y: number;
+  config?: Record<string, any>;
 }
 
 export interface FlowEdge {
@@ -140,7 +143,7 @@ export function aiGeneratedFlow(): { nodes: FlowNode[]; edges: FlowEdge[] } {
 
 @Component({
   selector: 'app-flow-canvas',
-  imports: [Icon],
+  imports: [Icon, NodeConfig],
   changeDetection: ChangeDetectionStrategy.OnPush,
   host: { class: 'block' },
   templateUrl: './flow-canvas.html',
@@ -156,6 +159,7 @@ export class FlowCanvas {
   readonly initialNodes = input<FlowNode[]>([]);
   readonly initialEdges = input<FlowEdge[]>([]);
   readonly height = input(520);
+  readonly flowChange = output<{ nodes: FlowNode[]; edges: FlowEdge[] }>();
 
   private readonly viewport = viewChild<ElementRef<HTMLElement>>('viewport');
   protected readonly NW = 200;
@@ -169,7 +173,15 @@ export class FlowCanvas {
   protected readonly selected = signal<number | null>(null);
   protected readonly zoom = signal(0.8);
   protected readonly query = signal('');
-  private drag: { id: number; dx: number; dy: number } | null = null;
+  protected readonly editing = signal<FlowNode | null>(null);
+  private drag: {
+    id: number;
+    dx: number;
+    dy: number;
+    startX: number;
+    startY: number;
+    moved: boolean;
+  } | null = null;
 
   protected readonly canvasH = computed(() =>
     Math.max(...this.nodes().map((n) => n.y + this.NH + 60), 600),
@@ -244,9 +256,17 @@ export class FlowCanvas {
       x: from ? from.x : 340,
       y: from ? from.y + 136 : 24,
     };
+    // push the new node down until it doesn't sit on top of another one
+    while (
+      nodes.some((n) => Math.abs(n.x - node.x) < this.NW && Math.abs(n.y - node.y) < this.NH + 30)
+    ) {
+      node.y += 136;
+    }
     this.nodes.update((l) => [...l, node]);
     if (from) this.edges.update((l) => [...l, { from: from.id, to: id }]);
     this.selected.set(id);
+    this.emitChange();
+    this.openConfig(id);
   }
 
   protected removeSelected(): void {
@@ -263,22 +283,52 @@ export class FlowCanvas {
     this.edges.update((l) => [...l.filter((e) => e.from !== id && e.to !== id), ...relinked]);
     this.nodes.update((l) => l.filter((n) => n.id !== id));
     this.selected.set(null);
+    this.emitChange();
   }
 
   protected startDrag(e: PointerEvent, n: FlowNode): void {
     this.selected.set(n.id);
     if (this.readonly()) return;
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
-    this.drag = { id: n.id, dx: e.clientX / this.zoom() - n.x, dy: e.clientY / this.zoom() - n.y };
+    this.drag = {
+      id: n.id,
+      dx: e.clientX / this.zoom() - n.x,
+      dy: e.clientY / this.zoom() - n.y,
+      startX: e.clientX,
+      startY: e.clientY,
+      moved: false,
+    };
   }
   protected moveDrag(e: PointerEvent): void {
     if (!this.drag) return;
-    const { id, dx, dy } = this.drag;
+    const { id, dx, dy, startX, startY } = this.drag;
+    if (Math.abs(e.clientX - startX) + Math.abs(e.clientY - startY) > 4) this.drag.moved = true;
+    if (!this.drag.moved) return;
     const x = Math.max(0, Math.min(this.W - this.NW, e.clientX / this.zoom() - dx));
     const y = Math.max(0, e.clientY / this.zoom() - dy);
     this.nodes.update((l) => l.map((n) => (n.id === id ? { ...n, x, y } : n)));
   }
   protected endDrag(): void {
+    const drag = this.drag;
     this.drag = null;
+    if (!drag) return;
+    // a click without movement opens the node settings
+    if (!drag.moved) this.openConfig(drag.id);
+    else this.emitChange();
+  }
+
+  protected openConfig(id: number): void {
+    if (this.readonly()) return;
+    this.editing.set(this.nodes().find((n) => n.id === id) ?? null);
+  }
+
+  protected saveConfig(updated: FlowNode): void {
+    this.nodes.update((l) => l.map((n) => (n.id === updated.id ? updated : n)));
+    this.editing.set(null);
+    this.emitChange();
+  }
+
+  private emitChange(): void {
+    this.flowChange.emit({ nodes: this.nodes(), edges: this.edges() });
   }
 }

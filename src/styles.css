@@ -107,3 +107,13 @@ input[type="range"].range::-webkit-slider-thumb {
 input[type="range"].range::-moz-range-thumb {
   width: 10px; height: 10px; border-radius: 9999px; background: #fff; border: 3px solid var(--fill, #6d5bd0); cursor: pointer;
 }
+
+@utility cfg-label {
+  @apply mb-1 block text-[10.5px] text-ink;
+}
+@utility cfg-input {
+  @apply w-full rounded-md border border-transparent bg-[#f4f4f5] px-2.5 py-2 text-[10.5px] text-ink outline-none placeholder:text-[#8a8a93] focus:border-brand-400 focus:bg-white;
+}
+@utility cfg-row {
+  @apply flex items-center justify-between gap-3 rounded-md bg-[#f4f4f5] px-3 py-2 text-[10.5px] text-ink;
+}

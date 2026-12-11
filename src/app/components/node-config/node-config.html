@@ -1,0 +1,477 @@
+<app-modal
+  [open]="!!node()"
+  [title]="title()"
+  [uppercase]="false"
+  position="right"
+  [width]="380"
+  (close)="close.emit()"
+>
+  <div class="p-3">
+    @if (tabs().length > 1) {
+      <div class="flex rounded-md bg-[#f4f4f5] p-0.5 text-[10.5px]" role="tablist">
+        @for (t of tabs(); track t) {
+          <button
+            type="button"
+            role="tab"
+            class="flex-1 rounded px-2 py-1 whitespace-nowrap transition"
+            [attr.aria-selected]="tab() === t"
+            [class]="tab() === t ? 'bg-white text-ink shadow-sm' : 'text-[#52525b]'"
+            (click)="tab.set(t)"
+          >
+            {{ t }}
+          </button>
+        }
+      </div>
+    }
+
+    @if (error()) {
+      <p class="mt-3 rounded-md bg-red-50 px-3 py-2 text-[10.5px] text-red-700">{{ error() }}</p>
+    }
+
+    <div class="mt-3 space-y-3.5">
+      @if (tab() === 'General') {
+        @if (type() !== 'record') {
+          <div>
+            <label class="cfg-label" for="node-name">Node Name</label>
+            <input
+              id="node-name"
+              class="cfg-input"
+              placeholder="Enter node name"
+              [value]="name()"
+              (input)="name.set($any($event.target).value)"
+            />
+          </div>
+        }
+      }
+
+      @switch (type()) {
+        @case ('greeting') {
+          @if (tab() === 'General') {
+            <div>
+              <span class="cfg-label">Greeting Type</span>
+              <div class="grid grid-cols-2 gap-2" role="radiogroup" aria-label="Greeting type">
+                @for (
+                  opt of [
+                    { id: 'ai', label: 'AI Generated Greeting' },
+                    { id: 'static', label: 'Static Greeting' },
+                  ];
+                  track opt.id
+                ) {
+                  <button
+                    type="button"
+                    role="radio"
+                    [attr.aria-checked]="config()['greetingType'] === opt.id"
+                    class="flex items-center gap-2 rounded-md border px-2.5 py-2 text-left text-[10.5px] transition"
+                    [class]="
+                      config()['greetingType'] === opt.id
+                        ? 'border-brand-400 bg-brand-50 text-ink'
+                        : 'border-transparent bg-[#f4f4f5] text-[#3f3f46]'
+                    "
+                    (click)="set('greetingType', opt.id)"
+                  >
+                    <span
+                      class="grid size-3.5 shrink-0 place-items-center rounded-full border bg-white"
+                      [class]="
+                        config()['greetingType'] === opt.id
+                          ? 'border-brand-600'
+                          : 'border-[#d4d4d8]'
+                      "
+                    >
+                      @if (config()['greetingType'] === opt.id) {
+                        <span class="size-1.5 rounded-full bg-brand-600"></span>
+                      }
+                    </span>
+                    {{ opt.label }}
+                  </button>
+                }
+              </div>
+            </div>
+            <div>
+              <label class="cfg-label" for="greeting-message">Greeting Message</label>
+              <textarea
+                id="greeting-message"
+                rows="4"
+                class="cfg-input resize-none"
+                [placeholder]="config()['greetingType'] === 'ai' ? aiHint : staticHint"
+                [value]="config()['message']"
+                (input)="set('message', $any($event.target).value)"
+              ></textarea>
+            </div>
+          }
+          @if (tab() === 'AI behavior') {
+            <div>
+              <label class="cfg-label" for="greeting-tone">Tone</label>
+              <select
+                id="greeting-tone"
+                class="cfg-input select-chevron"
+                [value]="config()['tone']"
+                (change)="set('tone', $any($event.target).value)"
+              >
+                @for (t of ['Friendly', 'Professional', 'Formal', 'Casual']; track t) {
+                  <option [value]="t">{{ t }}</option>
+                }
+              </select>
+            </div>
+            <div class="cfg-row">
+              <span>Use the caller's name</span>
+              <app-toggle
+                label="Use the caller's name"
+                [checked]="config()['useName']"
+                (checkedChange)="set('useName', $event)"
+              />
+            </div>
+            <div class="cfg-row">
+              <span>Mention company name</span>
+              <app-toggle
+                label="Mention company name"
+                [checked]="config()['mentionCompany']"
+                (checkedChange)="set('mentionCompany', $event)"
+              />
+            </div>
+          }
+          @if (tab() === 'Preview') {
+            <div class="rounded-lg bg-[#f4f4f5] p-3">
+              <div class="flex items-center gap-1.5 text-[10.5px] font-medium text-ink">
+                <span class="grid size-5 place-items-center rounded-full bg-ink text-white">
+                  <app-icon name="bot" [size]="11" [stroke]="2" />
+                </span>
+                Agent
+              </div>
+              <p class="mt-2 rounded-lg bg-white p-3 text-[11px] leading-relaxed text-ink">
+                {{ preview() }}
+              </p>
+            </div>
+          }
+        }
+        @case ('question') {
+          @if (tab() === 'General') {
+            <div>
+              <div class="mb-1.5 flex items-center justify-between">
+                <span class="cfg-label !mb-0">Questions</span>
+                <button
+                  type="button"
+                  class="text-[10.5px] text-brand-600 hover:underline"
+                  (click)="addQuestion()"
+                >
+                  + Add Question
+                </button>
+              </div>
+              <ul class="min-h-[220px] space-y-2 rounded-lg bg-[#f4f4f5] p-2">
+                @for (q of questions; track $index) {
+                  <li
+                    class="flex items-center gap-1.5 rounded-md bg-white py-1.5 pr-1 pl-1.5"
+                    draggable="true"
+                    (dragstart)="onDragStart($index)"
+                    (dragover)="$event.preventDefault()"
+                    (drop)="onDrop($index)"
+                  >
+                    <app-icon name="grip" [size]="14" class="cursor-grab text-[#71717a]" />
+                    <input
+                      class="min-w-0 flex-1 bg-transparent text-[10.5px] text-ink outline-none placeholder:text-[#a1a1aa]"
+                      placeholder="Type a question"
+                      [value]="q"
+                      (input)="editQuestion($index, $any($event.target).value)"
+                      [attr.aria-label]="'Question ' + ($index + 1)"
+                    />
+                    <app-kebab-menu
+                      [actions]="questionActions"
+                      (action)="questionAction($index, $event)"
+                    />
+                  </li>
+                } @empty {
+                  <li class="py-8 text-center text-[10.5px] text-muted">No questions yet</li>
+                }
+              </ul>
+            </div>
+          }
+          @if (tab() === 'AI Settings') {
+            <div class="cfg-row">
+              <span>Rephrase questions naturally</span>
+              <app-toggle
+                label="Rephrase questions naturally"
+                [checked]="config()['rephrase']"
+                (checkedChange)="set('rephrase', $event)"
+              />
+            </div>
+            <div class="cfg-row">
+              <span>Skip questions already answered</span>
+              <app-toggle
+                label="Skip questions already answered"
+                [checked]="config()['skipAnswered']"
+                (checkedChange)="set('skipAnswered', $event)"
+              />
+            </div>
+            <div>
+              <label class="cfg-label" for="retries">Retries when the answer is unclear</label>
+              <select
+                id="retries"
+                class="cfg-input select-chevron"
+                [value]="config()['retries']"
+                (change)="set('retries', $any($event.target).value)"
+              >
+                @for (r of ['0', '1', '2', '3']; track r) {
+                  <option [value]="r">{{ r }}</option>
+                }
+              </select>
+            </div>
+          }
+        }
+        @case ('ai') {
+          @if (tab() === 'General') {
+            <div>
+              <label class="cfg-label" for="ai-instructions">AI Instructions</label>
+              <textarea
+                id="ai-instructions"
+                rows="4"
+                class="cfg-input resize-none"
+                [value]="config()['instructions']"
+                (input)="set('instructions', $any($event.target).value)"
+              ></textarea>
+            </div>
+          }
+          @if (tab() === 'Data Sources') {
+            <span class="cfg-label">Use these files for recommendations</span>
+            <ul class="space-y-1.5">
+              @for (f of dataSources; track f) {
+                <li>
+                  <label class="cfg-row cursor-pointer !justify-start gap-2.5">
+                    <input
+                      type="checkbox"
+                      class="size-3.5 accent-brand-600"
+                      [checked]="config()['sources']?.includes(f)"
+                      (change)="toggleSource(f)"
+                    />
+                    {{ f }}
+                  </label>
+                </li>
+              }
+            </ul>
+          }
+          @if (tab() === 'AI Behavior') {
+            <div>
+              <label class="cfg-label" for="max-results">Options to recommend</label>
+              <select
+                id="max-results"
+                class="cfg-input select-chevron"
+                [value]="config()['maxResults']"
+                (change)="set('maxResults', $any($event.target).value)"
+              >
+                @for (n of ['1', '2', '3', '4', '5']; track n) {
+                  <option [value]="n">{{ n }}</option>
+                }
+              </select>
+            </div>
+            <div class="cfg-row">
+              <span>Explain why each option fits</span>
+              <app-toggle
+                label="Explain why each option fits"
+                [checked]="config()['explain']"
+                (checkedChange)="set('explain', $event)"
+              />
+            </div>
+          }
+          @if (tab() === 'Knowledge Base') {
+            <div class="cfg-row">
+              <span>Answer follow-up questions from KB</span>
+              <app-toggle
+                label="Answer follow-up questions from KB"
+                [checked]="config()['kbFollowUps']"
+                (checkedChange)="set('kbFollowUps', $event)"
+              />
+            </div>
+            <div>
+              <label class="cfg-label" for="confidence">Minimum answer confidence</label>
+              <select
+                id="confidence"
+                class="cfg-input select-chevron"
+                [value]="config()['confidence']"
+                (change)="set('confidence', $any($event.target).value)"
+              >
+                @for (c of ['60%', '70%', '80%', '90%']; track c) {
+                  <option [value]="c">{{ c }}</option>
+                }
+              </select>
+            </div>
+          }
+        }
+        @case ('ifelse') {
+          @if (tab() === 'General') {
+            <div>
+              <label class="cfg-label" for="variable">Variable</label>
+              <select
+                id="variable"
+                class="cfg-input select-chevron"
+                [value]="config()['variable']"
+                (change)="set('variable', $any($event.target).value)"
+              >
+                @for (v of variables; track v) {
+                  <option [value]="v">{{ v }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label class="cfg-label" for="operator">Operator</label>
+              <select
+                id="operator"
+                class="cfg-input select-chevron"
+                [value]="config()['operator']"
+                (change)="set('operator', $any($event.target).value)"
+              >
+                @for (o of operators; track o) {
+                  <option [value]="o">{{ o }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label class="cfg-label" for="value">Value</label>
+              <input
+                id="value"
+                class="cfg-input"
+                placeholder="Enter Value"
+                [value]="config()['value']"
+                (input)="set('value', $any($event.target).value)"
+              />
+            </div>
+            <div>
+              <label class="cfg-label" for="true-label">TRUE Branch Label</label>
+              <input
+                id="true-label"
+                class="cfg-input"
+                placeholder="Enter Flow"
+                [value]="config()['trueLabel']"
+                (input)="set('trueLabel', $any($event.target).value)"
+              />
+            </div>
+            <div>
+              <label class="cfg-label" for="false-label">FALSE Branch Label</label>
+              <input
+                id="false-label"
+                class="cfg-input"
+                placeholder="Enter Flow"
+                [value]="config()['falseLabel']"
+                (input)="set('falseLabel', $any($event.target).value)"
+              />
+            </div>
+          }
+          @if (tab() === 'Advanced Logic') {
+            <div class="cfg-row">
+              <span>Case-insensitive match</span>
+              <app-toggle
+                label="Case-insensitive match"
+                [checked]="config()['caseInsensitive']"
+                (checkedChange)="set('caseInsensitive', $event)"
+              />
+            </div>
+            <div>
+              <label class="cfg-label" for="fallback">If the variable is missing</label>
+              <select
+                id="fallback"
+                class="cfg-input select-chevron"
+                [value]="config()['fallback']"
+                (change)="set('fallback', $any($event.target).value)"
+              >
+                @for (f of ['FALSE branch', 'TRUE branch', 'Ask again']; track f) {
+                  <option [value]="f">{{ f }}</option>
+                }
+              </select>
+            </div>
+          }
+        }
+        @case ('record') {
+          @if (tab() === 'General') {
+            <div>
+              <label class="cfg-label" for="record-type">Record Type</label>
+              <select
+                id="record-type"
+                class="cfg-input select-chevron"
+                [value]="config()['recordType']"
+                (change)="set('recordType', $any($event.target).value)"
+              >
+                @for (r of ['Lead', 'Contact', 'Deal', 'Ticket']; track r) {
+                  <option [value]="r">{{ r }}</option>
+                }
+              </select>
+            </div>
+            <div>
+              <label class="cfg-label" for="crm">CRM Selection</label>
+              <select
+                id="crm"
+                class="cfg-input select-chevron"
+                [value]="config()['crm']"
+                (change)="set('crm', $any($event.target).value)"
+              >
+                <option value="" disabled>Select Operator</option>
+                @for (c of ['Salesforce', 'HubSpot', 'Zoho CRM', 'Pipedrive']; track c) {
+                  <option [value]="c">{{ c }}</option>
+                }
+              </select>
+            </div>
+          }
+          @if (tab() === 'Post Actions') {
+            <div class="cfg-row">
+              <span>Notify the sales team</span>
+              <app-toggle
+                label="Notify the sales team"
+                [checked]="config()['notifyTeam']"
+                (checkedChange)="set('notifyTeam', $event)"
+              />
+            </div>
+            <div class="cfg-row">
+              <span>Send confirmation email</span>
+              <app-toggle
+                label="Send confirmation email"
+                [checked]="config()['confirmationEmail']"
+                (checkedChange)="set('confirmationEmail', $event)"
+              />
+            </div>
+          }
+        }
+        @case ('delay') {
+          <div>
+            <span class="cfg-label">Wait for</span>
+            <div class="flex flex-wrap gap-2">
+              @for (d of ['5 m', '10 m', '20 m', '30 m']; track d) {
+                <button
+                  type="button"
+                  class="rounded-md border px-3 py-1.5 text-[10.5px]"
+                  [class]="
+                    config()['duration'] === d
+                      ? 'border-brand-500 bg-brand-50 text-brand-700'
+                      : 'border-line'
+                  "
+                  (click)="set('duration', d)"
+                >
+                  {{ d }}
+                </button>
+              }
+            </div>
+            <p class="mt-2 text-[10px] text-muted">Timezone: Asia/Kolkata (GMT +5:30)</p>
+          </div>
+        }
+
+        @default {
+          <div>
+            <label class="cfg-label" for="node-desc">Description</label>
+            <textarea
+              id="node-desc"
+              rows="3"
+              class="cfg-input resize-none"
+              placeholder="What should happen in this step?"
+              [value]="description()"
+              (input)="description.set($any($event.target).value)"
+            ></textarea>
+          </div>
+        }
+      }
+    </div>
+  </div>
+
+  <div modal-footer class="flex justify-end gap-2 border-t border-line px-4 py-3">
+    <button type="button" class="btn-outline min-w-[90px] !text-[11px]" (click)="close.emit()">
+      Cancel
+    </button>
+    <button type="button" class="btn-dark min-w-[100px] !text-[11px]" (click)="submit()">
+      Save
+    </button>
+  </div>
+</app-modal>
