@@ -1,0 +1,163 @@
+<div class="flex flex-col gap-3 md:flex-row">
+  @if (!readonly()) {
+    <aside class="shrink-0 rounded-lg bg-[#f4f4f5] p-2 md:w-[168px]" aria-label="Node library">
+      <h3 class="px-1 pt-1 text-[10px] font-medium tracking-wide text-ink uppercase">
+        Node Library
+      </h3>
+      <input
+        class="field mt-2 !bg-white !px-2 !py-1.5 !text-[11px]"
+        placeholder="Search nodes..."
+        [value]="query()"
+        (input)="query.set($any($event.target).value)"
+        aria-label="Search nodes"
+      />
+      <div class="mt-1 grid grid-cols-2 gap-x-2 sm:grid-cols-3 md:block">
+        @for (g of groups; track g) {
+          @if (byGroup(g).length) {
+            <div
+              class="col-span-full mt-3 mb-1 px-1 text-[9px] font-medium tracking-wide text-[#52525b] uppercase"
+            >
+              {{ g }}
+            </div>
+            @for (t of byGroup(g); track t.type) {
+              <button
+                type="button"
+                (click)="addNode(t)"
+                [title]="'Add ' + t.label"
+                class="mb-1.5 flex w-full items-center gap-2 rounded-md bg-white px-2 py-1.5 text-left text-[11px] text-ink shadow-[0_1px_2px_rgba(0,0,0,.04)] hover:ring-1 hover:ring-brand-300"
+              >
+                <span
+                  class="grid size-5 shrink-0 place-items-center rounded text-white"
+                  [style.background]="t.color"
+                >
+                  <app-icon [name]="t.icon" [size]="12" [stroke]="2" />
+                </span>
+                <span class="truncate">{{ t.label }}</span>
+              </button>
+            }
+          }
+        }
+      </div>
+    </aside>
+  }
+
+  <div class="relative min-w-0 flex-1">
+    <div class="absolute top-2 right-2 z-10 flex flex-col gap-1.5">
+      <button
+        type="button"
+        class="grid size-7 place-items-center rounded-md border border-line bg-white hover:text-brand-700"
+        (click)="setZoom(zoom() + 0.1)"
+        aria-label="Zoom in"
+      >
+        <app-icon name="zoom-in" [size]="15" />
+      </button>
+      <button
+        type="button"
+        class="grid size-7 place-items-center rounded-md border border-line bg-white hover:text-brand-700"
+        (click)="setZoom(zoom() - 0.1)"
+        aria-label="Zoom out"
+      >
+        <app-icon name="zoom-out" [size]="15" />
+      </button>
+      <button
+        type="button"
+        class="grid size-7 place-items-center rounded-md border border-line bg-white hover:text-brand-700"
+        (click)="fit()"
+        aria-label="Fit to screen"
+      >
+        <app-icon name="expand" [size]="15" />
+      </button>
+    </div>
+    @if (selected() !== null && !readonly()) {
+      <button
+        type="button"
+        class="absolute top-2 left-2 z-10 inline-flex items-center gap-1 rounded-md border border-line bg-white px-2 py-1 text-[11px] text-red-600 hover:border-red-300"
+        (click)="removeSelected()"
+      >
+        <app-icon name="trash" [size]="13" /> Remove node
+      </button>
+    }
+
+    <div
+      #viewport
+      class="dots overflow-auto rounded-lg bg-white"
+      [style.height.px]="height()"
+      (click)="selected.set(null)"
+    >
+      <div
+        class="relative origin-top-left"
+        [style.width.px]="W * zoom()"
+        [style.height.px]="canvasH() * zoom()"
+      >
+        <div
+          class="absolute top-0 left-0 origin-top-left"
+          [style.width.px]="W"
+          [style.height.px]="canvasH()"
+          [style.transform]="'scale(' + zoom() + ')'"
+        >
+          <svg
+            class="pointer-events-none absolute inset-0"
+            [attr.width]="W"
+            [attr.height]="canvasH()"
+          >
+            @for (p of paths(); track p.key) {
+              <path [attr.d]="p.d" fill="none" stroke="#7c3aed" stroke-width="1.6" />
+            }
+          </svg>
+
+          @for (n of nodes(); track n.id) {
+            @let m = meta(n.type);
+            <div
+              class="absolute rounded-md border bg-white shadow-[0_1px_3px_rgba(0,0,0,.06)] transition-shadow"
+              [class]="
+                selected() === n.id ? 'border-brand-500 ring-2 ring-brand-200' : 'border-[#d4d4d8]'
+              "
+              [style.left.px]="n.x"
+              [style.top.px]="n.y"
+              [style.width.px]="NW"
+              [style.height.px]="NH"
+              (click)="$event.stopPropagation()"
+            >
+              <div
+                class="flex cursor-grab items-center gap-2 rounded-t-md bg-[#f4f4f5] px-3 py-2 text-[12px] text-ink active:cursor-grabbing"
+                (pointerdown)="startDrag($event, n)"
+                (pointermove)="moveDrag($event)"
+                (pointerup)="endDrag()"
+              >
+                <app-icon [name]="m.icon" [size]="15" />{{ header(n.type) }}
+              </div>
+              <div class="px-3 pt-1.5 text-[11px] font-medium text-ink">{{ n.title }}</div>
+              <div
+                class="mt-1.5 border-t border-line px-3 pt-1.5 text-[10px] text-[#52525b] truncate"
+              >
+                {{ n.subtitle }}
+              </div>
+              <span
+                class="absolute -top-[5px] left-1/2 size-2.5 -translate-x-1/2 rounded-full border-[1.5px] border-brand-600 bg-white"
+              ></span>
+              <span
+                class="absolute -bottom-[5px] left-1/2 size-2.5 -translate-x-1/2 rounded-full border-[1.5px] border-brand-600 bg-white"
+              ></span>
+            </div>
+          }
+
+          @for (p of paths(); track p.key) {
+            @if (p.label) {
+              <span
+                class="absolute -translate-x-1/2 -translate-y-1/2 rounded-full border bg-white px-2.5 py-px text-[9px] font-semibold tracking-wide"
+                [class]="
+                  p.label === 'TRUE'
+                    ? 'border-brand-400 text-brand-700'
+                    : 'border-red-300 text-red-600'
+                "
+                [style.left.px]="p.lx"
+                [style.top.px]="p.ly"
+                >{{ p.label }}</span
+              >
+            }
+          }
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,109 @@
+@import "@fontsource/poppins/300.css";
+@import "@fontsource/poppins/400.css";
+@import "@fontsource/poppins/500.css";
+@import "@fontsource/poppins/600.css";
+@import "@fontsource/plus-jakarta-sans/500.css";
+@import "@fontsource/plus-jakarta-sans/600.css";
+@import "@fontsource/plus-jakarta-sans/700.css";
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Poppins", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Plus Jakarta Sans", "Poppins", ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-50: #f5f0ff;
+  --color-brand-100: #ede4ff;
+  --color-brand-200: #dccbff;
+  --color-brand-400: #a774ff;
+  --color-brand-500: #8b5cf6;
+  --color-brand-600: #7c3aed;
+  --color-brand-700: #6d28d9;
+  --color-bar: #7357e8;
+  --color-ink: #1d1d1f;
+  --color-muted: #6b7280;
+  --color-line: #e7e7ea;
+  --color-surface: #f4f4f5;
+  --color-field: #f2f2f4;
+  --color-sky: #00b2ff;
+}
+
+@layer base {
+  html,
+  body {
+    @apply h-full bg-white font-sans text-ink antialiased;
+  }
+  button {
+    @apply cursor-pointer;
+  }
+}
+
+/* Shared building blocks so every screen looks consistent */
+@utility panel {
+    @apply rounded-xl border border-line bg-white;
+  }
+
+@utility panel-title {
+    @apply text-[13px] font-medium tracking-wide text-ink uppercase;
+  }
+
+@utility btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-full px-4 py-2 text-xs font-medium whitespace-nowrap transition;
+  }
+
+@utility btn-outline {
+    @apply btn border border-line bg-white text-ink hover:border-brand-400 hover:text-brand-700;
+  }
+
+@utility btn-dark {
+    @apply btn bg-gradient-to-b from-[#3a3a3f] to-black text-white shadow-sm hover:opacity-90;
+  }
+
+@utility btn-brand {
+    @apply btn bg-brand-600 text-white hover:bg-brand-700;
+  }
+
+@utility field {
+    @apply w-full rounded-md border border-transparent bg-field px-3 py-2.5 text-sm text-ink outline-none placeholder:text-[#8a8a93] focus:border-brand-400 focus:bg-white;
+  }
+
+@utility label {
+    @apply mb-1.5 block text-sm font-medium text-ink;
+  }
+
+@utility no-scrollbar {
+  scrollbar-width: none;
+  &::-webkit-scrollbar { display: none; }
+}
+
+/* White input used on grey form groups (wizard) */
+@utility field-white {
+  @apply w-full rounded-md border border-line bg-white px-3 py-2 text-[11.5px] text-ink outline-none placeholder:text-[#8a8a93] focus:border-brand-400;
+}
+
+/* Native select with custom chevron */
+@utility select-chevron {
+  appearance: none;
+  padding-right: 2rem;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2318181b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right .6rem center;
+}
+
+/* Card header used across wizard steps */
+@utility wiz-title {
+  @apply text-[11px] font-medium tracking-wide text-ink uppercase;
+}
+@utility wiz-sub {
+  @apply mt-0.5 text-[10.5px] text-[#52525b];
+}
+
+input[type="range"].range {
+  -webkit-appearance: none; appearance: none; width: 100%; height: 6px; border-radius: 9999px; outline: none;
+  background: linear-gradient(to right, var(--fill, #6d5bd0) var(--pct, 50%), #e4e4e7 var(--pct, 50%));
+}
+input[type="range"].range::-webkit-slider-thumb {
+  -webkit-appearance: none; width: 14px; height: 14px; border-radius: 9999px; background: #fff; border: 3px solid var(--fill, #6d5bd0); cursor: pointer;
+}
+input[type="range"].range::-moz-range-thumb {
+  width: 10px; height: 10px; border-radius: 9999px; background: #fff; border: 3px solid var(--fill, #6d5bd0); cursor: pointer;
+}

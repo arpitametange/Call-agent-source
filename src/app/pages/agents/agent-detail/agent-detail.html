@@ -1,0 +1,429 @@
+@if (agent(); as agent) {
+  <div class="rounded-xl border border-line bg-white">
+    <!-- header -->
+    <div
+      class="m-3 flex flex-col gap-3 rounded-lg bg-[#f4f4f5] px-4 py-4 sm:flex-row sm:items-center sm:px-5"
+    >
+      <div class="min-w-0 flex-1">
+        <h2 class="text-[16px] font-semibold text-ink sm:text-[17px]">{{ agent.name }}</h2>
+        <div class="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-[11px] text-[#3f3f46]">
+          <app-deploy-badge [status]="agent.status" />
+          <span
+            >{{ agent.role }} • Last deployed {{ agent.lastDeployed }} • Created by
+            {{ agent.createdBy }}</span
+          >
+        </div>
+      </div>
+      <div class="flex items-center gap-2">
+        <button
+          type="button"
+          class="btn-dark !px-5 !py-2 !text-[11px]"
+          (click)="testOpen.set(true)"
+        >
+          Test Agent
+        </button>
+        <app-kebab-menu [actions]="menuActions()" (action)="onMenu($event)" />
+      </div>
+    </div>
+
+    <!-- tabs -->
+    <nav
+      class="no-scrollbar flex gap-1 overflow-x-auto border-b border-line px-3"
+      aria-label="Agent sections"
+    >
+      @for (t of tabs; track t.id) {
+        <button
+          type="button"
+          (click)="tab.set(t.id)"
+          class="flex shrink-0 items-center gap-1.5 border-b-2 px-2 pt-1 pb-2.5 text-[11.5px] transition"
+          [class]="
+            tab() === t.id
+              ? 'border-brand-600 text-brand-700'
+              : 'border-transparent text-[#3f3f46] hover:text-ink'
+          "
+        >
+          <app-icon [name]="t.icon" [size]="14" />{{ t.label }}
+        </button>
+      }
+    </nav>
+
+    <div class="p-3">
+      @switch (tab()) {
+        @case ('overview') {
+          <div class="grid gap-3 lg:grid-cols-2 xl:grid-cols-[1.05fr_1.1fr_0.85fr]">
+            <!-- AI performance -->
+            <section class="flex flex-col rounded-lg border border-line">
+              <h3 class="px-3 pt-3 text-[10.5px] font-medium tracking-wide text-ink uppercase">
+                AI Performance Analytics
+              </h3>
+              <div
+                class="m-3 flex flex-col items-center gap-4 rounded-lg bg-[#f4f4f5] p-3 sm:flex-row sm:items-center"
+              >
+                <app-score-ring [value]="stats.score" [size]="126" [thickness]="10" />
+                <ul class="w-full flex-1 space-y-2.5">
+                  @for (m of stats.breakdown; track m.label) {
+                    <li>
+                      <div class="flex justify-between text-[10.5px] text-ink">
+                        <span>{{ m.label }}</span
+                        ><span>{{ m.value }}%</span>
+                      </div>
+                      <div class="mt-1 h-[5px] rounded-full bg-[#e4e4e7]">
+                        <div class="h-full rounded-full bg-ink" [style.width.%]="m.value"></div>
+                      </div>
+                    </li>
+                  }
+                </ul>
+              </div>
+              <div
+                class="mx-3 grid grid-cols-1 rounded-lg bg-[#f4f4f5] p-3 sm:grid-cols-2 sm:divide-x sm:divide-line"
+              >
+                <div class="sm:pr-3">
+                  <h4 class="text-[10px] font-semibold tracking-wide text-[#16a34a] uppercase">
+                    Strengths
+                  </h4>
+                  <ul class="mt-2 space-y-1.5">
+                    @for (s of stats.strengths; track s) {
+                      <li class="flex items-center gap-1.5 text-[10.5px] text-ink">
+                        <span
+                          class="grid size-3.5 place-items-center rounded-full bg-[#22c55e] text-white"
+                          ><app-icon name="check" [size]="9" [stroke]="3" /></span
+                        >{{ s }}
+                      </li>
+                    }
+                  </ul>
+                </div>
+                <div class="mt-3 sm:mt-0 sm:pl-3">
+                  <h4 class="text-[10px] font-semibold tracking-wide text-[#d97706] uppercase">
+                    Improvement Areas
+                  </h4>
+                  <ul class="mt-2 space-y-1.5">
+                    @for (s of stats.improvements; track s) {
+                      <li class="flex items-center gap-1.5 text-[10.5px] text-ink">
+                        <span class="text-[10px]">⚠️</span>{{ s }}
+                      </li>
+                    }
+                  </ul>
+                </div>
+              </div>
+              <div
+                class="mt-auto flex items-center justify-between border-t border-line px-3 py-2.5 text-[10.5px]"
+              >
+                <span class="text-[#52525b]">Score updated 30 m ago</span>
+                <button
+                  type="button"
+                  class="flex items-center gap-1 text-brand-600 hover:underline"
+                  (click)="scoreOpen.set(true)"
+                >
+                  How AI Score is calculated ?
+                  <app-icon name="chevron-right" [size]="12" [stroke]="2" />
+                </button>
+              </div>
+            </section>
+
+            <!-- metrics + campaigns -->
+            <section class="flex flex-col gap-3">
+              <div class="grid grid-cols-2 gap-2.5">
+                @for (m of stats.metrics; track m.label) {
+                  <div class="rounded-lg border border-line p-1.5">
+                    <div
+                      class="flex items-center gap-1.5 px-1 pb-1.5 text-[10px] tracking-wide text-ink uppercase"
+                    >
+                      <app-icon [name]="m.icon" [size]="13" /><span class="truncate">{{
+                        m.label
+                      }}</span>
+                    </div>
+                    <div
+                      class="rounded-md bg-[#f4f4f5] px-2.5 py-2 text-[18px] text-ink sm:text-[20px]"
+                    >
+                      {{ m.value }}
+                    </div>
+                  </div>
+                }
+              </div>
+              <div class="grid gap-2.5 sm:grid-cols-2">
+                @for (
+                  c of [
+                    { title: 'Best Performance Campaign', data: stats.bestCampaign },
+                    { title: 'Lowest Performing Campaign', data: stats.worstCampaign },
+                  ];
+                  track c.title
+                ) {
+                  <div class="rounded-lg border border-line">
+                    <h4
+                      class="border-b border-line px-3 py-2 text-[9.5px] font-medium tracking-wide text-ink uppercase"
+                    >
+                      {{ c.title }}
+                    </h4>
+                    <div class="p-2.5">
+                      <div class="flex items-center gap-2 text-[11px] font-medium text-ink">
+                        <span
+                          class="grid size-8 place-items-center rounded-full bg-[#fef3c7] text-[15px]"
+                          >🏆</span
+                        >{{ c.data.name }}
+                      </div>
+                      <div class="mt-2.5 space-y-1 text-[10px]">
+                        <div class="flex justify-between rounded bg-[#f4f4f5] px-2.5 py-1.5">
+                          <span class="text-[#3f3f46]">Total calls</span
+                          ><span class="font-medium">{{ c.data.calls }}</span>
+                        </div>
+                        <div class="flex justify-between rounded bg-[#f4f4f5] px-2.5 py-1.5">
+                          <span class="text-[#3f3f46]">Conversion Rate</span
+                          ><span class="font-medium">{{ c.data.conversion }}</span>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                }
+              </div>
+            </section>
+
+            <!-- activity -->
+            <section class="rounded-lg border border-line lg:col-span-2 xl:col-span-1">
+              <h3
+                class="border-b border-line px-3 py-2.5 text-[10.5px] font-medium tracking-wide text-ink uppercase"
+              >
+                Live Agent Activity
+              </h3>
+              <ul class="grid gap-1.5 p-2 sm:grid-cols-2 xl:grid-cols-1">
+                @for (a of stats.activity; track $index) {
+                  <li class="rounded-md bg-[#f4f4f5] px-2.5 py-2">
+                    <div class="text-[11px] font-medium text-ink">{{ a.emoji }} {{ a.title }}</div>
+                    <div class="mt-0.5 text-[10px] text-[#52525b]">{{ a.text }}</div>
+                  </li>
+                }
+              </ul>
+            </section>
+          </div>
+
+          <div class="mt-3 grid gap-3 lg:grid-cols-2">
+            <section class="rounded-lg border border-line">
+              <div class="flex flex-wrap items-center gap-3 border-b border-line px-3 py-2">
+                <h3 class="text-[10.5px] font-medium tracking-wide text-ink uppercase">
+                  Performance Trends
+                </h3>
+                <span class="flex items-center gap-3 text-[9.5px] text-[#52525b]">
+                  @for (s of stats.trends.series; track s.name) {
+                    <span class="flex items-center gap-1"
+                      ><span class="size-1.5 rounded-full" [style.background]="s.color"></span
+                      >{{ s.name }}</span
+                    >
+                  }
+                </span>
+                <app-filter-select
+                  class="ml-auto"
+                  [options]="['Weekly', 'Monthly']"
+                  [(value)]="trendRange"
+                />
+              </div>
+              <div class="p-3">
+                <app-trend-chart
+                  [labels]="stats.trends.labels"
+                  [series]="stats.trends.series"
+                  ariaLabel="Weekly performance trends"
+                />
+              </div>
+            </section>
+            <section class="rounded-lg border border-line">
+              <div class="flex items-center gap-2 border-b border-line px-3 py-2.5">
+                <h3 class="text-[10.5px] font-medium tracking-wide text-ink uppercase">
+                  Conversion Funnel
+                </h3>
+                <span class="text-[10px] text-[#52525b]">(Last 30 Days)</span>
+              </div>
+              <div class="p-4"><app-funnel-chart [data]="stats.funnel" /></div>
+            </section>
+          </div>
+        }
+
+        @case ('live') {
+          <div class="space-y-3">
+            @for (call of liveCalls(); track call.id) {
+              <app-live-call-row
+                [call]="call"
+                (listen)="toast.show('Listening to ' + $event.name)"
+                (join)="toast.show('Joining call with ' + $event.name)"
+                (end)="endCall($event.id)"
+              />
+            } @empty {
+              <p class="py-12 text-center text-[13px] text-muted">No live calls right now.</p>
+            }
+          </div>
+        }
+
+        @case ('history') {
+          <div class="overflow-x-auto rounded-lg border border-line">
+            <table class="w-full min-w-[720px] text-left text-[12px]">
+              <thead class="bg-[#fafafa] text-[10px] tracking-wide text-[#52525b] uppercase">
+                <tr>
+                  <th class="px-4 py-2.5 font-medium">Contact</th>
+                  <th class="px-4 py-2.5 font-medium">Date</th>
+                  <th class="px-4 py-2.5 font-medium">Duration</th>
+                  <th class="px-4 py-2.5 font-medium">Outcome</th>
+                  <th class="px-4 py-2.5 font-medium">Sentiment</th>
+                </tr>
+              </thead>
+              <tbody class="divide-y divide-line">
+                @for (c of callHistory; track c.name) {
+                  <tr class="hover:bg-[#fafafa]">
+                    <td class="px-4 py-3">
+                      <span class="block font-medium">{{ c.name }}</span
+                      ><span class="text-[11px] text-muted">{{ c.phone }}</span>
+                    </td>
+                    <td class="px-4 py-3 text-[#3f3f46]">{{ c.date }}</td>
+                    <td class="px-4 py-3 text-[#3f3f46]">{{ c.duration }}</td>
+                    <td class="px-4 py-3">{{ c.outcome }}</td>
+                    <td class="px-4 py-3">
+                      <span
+                        class="rounded px-2 py-0.5 text-[10.5px] font-medium"
+                        [class]="sentimentClass(c.sentiment)"
+                        >{{ c.sentiment }}</span
+                      >
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+
+        @case ('workflow') {
+          <app-flow-canvas
+            [readonly]="true"
+            [initialNodes]="flow.nodes"
+            [initialEdges]="flow.edges"
+            [height]="560"
+          />
+        }
+
+        @case ('knowledge') {
+          <div class="grid gap-3 lg:grid-cols-[1fr_280px]">
+            <ul class="divide-y divide-line rounded-lg border border-line">
+              @for (f of knowledgeFiles; track f.name) {
+                <li class="flex items-center gap-3 px-4 py-3">
+                  <app-doc-icon [size]="26" />
+                  <div class="min-w-0 flex-1">
+                    <div class="truncate text-[12px] font-medium text-ink">{{ f.name }}</div>
+                    <div class="text-[10.5px] text-muted">
+                      {{ f.size }} · updated {{ f.updated }}
+                    </div>
+                  </div>
+                  <span
+                    class="rounded bg-[#dcfce7] px-2 py-0.5 text-[10px] font-medium text-[#15803d]"
+                    >Indexed</span
+                  >
+                </li>
+              }
+            </ul>
+            <div class="rounded-lg bg-[#f4f4f5] p-4 text-[12px]">
+              <div class="font-medium text-ink">Knowledge health</div>
+              <p class="mt-1 text-[11px] text-[#52525b]">
+                4 documents · 312 chunks · 58 FAQs extracted
+              </p>
+              <div class="mt-3 h-1.5 rounded-full bg-[#e4e4e7]">
+                <div class="h-full w-[96%] rounded-full bg-[#16a34a]"></div>
+              </div>
+              <div class="mt-1.5 text-[10.5px] text-[#52525b]">
+                96% answer accuracy in last 500 calls
+              </div>
+              <a routerLink="/agents/create/knowledge" class="btn-outline mt-4 w-full !text-[11px]"
+                >Add knowledge</a
+              >
+            </div>
+          </div>
+        }
+
+        @case ('settings') {
+          <div class="max-w-2xl">
+            <app-compliance-settings />
+            <div class="mt-4 flex justify-end">
+              <button
+                type="button"
+                class="btn-dark !px-5 !text-[11px]"
+                (click)="toast.show('Settings saved')"
+              >
+                Save changes
+              </button>
+            </div>
+          </div>
+        }
+      }
+    </div>
+  </div>
+
+  <app-modal
+    [open]="scoreOpen()"
+    title="AI Score Calculation"
+    position="right"
+    [width]="420"
+    (close)="scoreOpen.set(false)"
+  >
+    <div class="m-3 flex items-center gap-4 rounded-lg bg-[#f4f4f5] p-3">
+      <app-score-ring [value]="stats.score" [size]="96" [thickness]="10" />
+      <div>
+        <div class="text-[11px] font-semibold tracking-wide text-ink uppercase">
+          AI Agent Health Score
+        </div>
+        <p class="mt-1.5 text-[10.5px] leading-snug text-[#52525b]">
+          The AI score is calculated using real conversation performance, workflow escalation and
+          business outcomes
+        </p>
+      </div>
+    </div>
+    <div
+      class="grid grid-cols-[1fr_44px_40px_44px] gap-2 border-b border-line px-3 pb-2 text-[10px] text-ink"
+    >
+      <span>Score components</span><span class="text-center">Weight</span
+      ><span class="text-center">Score</span><span class="text-right">Impact</span>
+    </div>
+    <ul class="divide-y divide-line px-3">
+      @for (r of scoreRows; track r.name) {
+        <li class="grid grid-cols-[1fr_44px_40px_44px] items-center gap-2 py-2.5 text-[10px]">
+          <span class="flex items-center gap-2.5">
+            <app-tone-icon [icon]="r.icon" [tone]="r.tone" [size]="30" />
+            <span class="min-w-0">
+              <span class="block text-[10.5px] font-medium text-ink">{{ r.name }}</span>
+              <span class="block text-[9.5px] leading-snug text-[#52525b]">{{ r.desc }}</span>
+            </span>
+          </span>
+          <span class="text-center text-[#52525b]">{{ r.weight }}%</span>
+          <span class="text-center font-semibold">{{ r.score }}%</span>
+          <span class="text-right font-medium text-[#16a34a]">+{{ r.impact }}</span>
+        </li>
+      }
+    </ul>
+  </app-modal>
+
+  <app-modal [open]="testOpen()" title="Test Agent" [width]="400" (close)="testOpen.set(false)">
+    <div class="p-4">
+      <label class="label !text-[12px]" for="test-number">Phone number</label>
+      <input
+        id="test-number"
+        class="field"
+        [value]="testNumber()"
+        (input)="testNumber.set($any($event.target).value)"
+      />
+      <p class="mt-2 text-[11px] text-muted">
+        {{ agent.name }} will call this number using the live workflow.
+      </p>
+    </div>
+    <div modal-footer class="flex justify-end gap-2 border-t border-line px-4 py-3">
+      <button type="button" class="btn-outline !text-[11px]" (click)="testOpen.set(false)">
+        Cancel
+      </button>
+      <button
+        type="button"
+        class="btn-dark !text-[11px]"
+        [disabled]="testNumber().replace(' ', '').length < 8"
+        (click)="startTestCall()"
+      >
+        Start Test Call
+      </button>
+    </div>
+  </app-modal>
+} @else {
+  <div class="mx-auto mt-16 max-w-sm rounded-xl border border-line p-8 text-center">
+    <h2 class="text-[16px] font-medium">Agent not found</h2>
+    <p class="mt-1 text-[12px] text-muted">It may have been deleted.</p>
+    <a routerLink="/agents" class="btn-dark mt-5 !text-[11px]">Back to agents</a>
+  </div>
+}
