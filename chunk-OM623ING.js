@@ -1,0 +1,11 @@
+import{Aa as s,i as o,s as e}from"./chunk-CYOKWYUM.js";var n=`You are a professional real estate sales assistant.
+
+Responsibilities:
+- Qualify property buyers
+- Use KB for customer questions
+- Handle objections naturally
+
+Behavior Rules:
+- Speak professionally
+- Use English + Hindi
+- Resume workflow after interruptions`,d=[{id:"kb",label:"Use Knowledge Base for customer questions",capability:"KB Answers"},{id:"resume",label:"Resume workflow automatically after interruptions",capability:"Workflow Resume"},{id:"escalate",label:"Transfer angry customers to human agents",capability:"Human Escalation"},{id:"short",label:"Keep responses short and natural",capability:"Short Replies"},{id:"objections",label:"Handle objections naturally",capability:"Objection Handling"},{id:"oneQuestion",label:"Ask one question at a time",capability:"Smart Follow-Ups"}],m=[{path:"basic",title:"Basic Set Up",subtitle:"Agent Basics"},{path:"behavior",title:"Define Behavior",subtitle:"Agent Personality"},{path:"voice",title:"Voice Setup",subtitle:"Voice Settings"},{path:"knowledge",title:"Knowledge Base",subtitle:"Knowledge Training"},{path:"callflow",title:"Callflow",subtitle:"Call Logic"},{path:"test",title:"Test & Deploy",subtitle:"Go Live"}],l=class t{basic=e({name:"",industry:"",role:"",primaryLanguage:"",secondaryLanguage:"",goal:""});instructions=e(n);behavior=e(r());voice=e({id:"satish",speed:1,emotion:68});files=e([{name:"Faq.Pdf",size:"2.4 MB"},{name:"Product_catalog.Docx",size:"1.8 MB"},{name:"Pricing_sheet.Xlsx",size:"0.6 MB"}]);urls=e([]);collections=e([]);flow=e(null);completed=e(0);agentName=s(()=>this.basic().name.trim()||"New Agent");complete(i){this.completed.update(a=>Math.max(a,i+1))}reset(){this.basic.set({name:"",industry:"",role:"",primaryLanguage:"",secondaryLanguage:"",goal:""}),this.instructions.set(n),this.behavior.set(r()),this.voice.set({id:"satish",speed:1,emotion:68}),this.urls.set([]),this.collections.set([]),this.flow.set(null),this.completed.set(0)}static \u0275fac=function(a){return new(a||t)};static \u0275prov=o({token:t,factory:t.\u0275fac,providedIn:"root"})};function r(){return{mode:"simple",tone:"Professional",personality:"Conversational",rules:Object.fromEntries(d.map(t=>[t.id,!0]))}}export{d as a,m as b,l as c};
