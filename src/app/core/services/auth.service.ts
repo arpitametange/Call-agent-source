@@ -11,7 +11,7 @@ export class AuthService {
   readonly isLoggedIn = computed(() => this._user() !== null);
 
   login(email: string, _password: string): void {
-    const user: User = { email, name: 'Satish Landkar' };
+    const user: User = { email, name: nameFromEmail(email) };
     this._user.set(user);
     try {
       localStorage.setItem(KEY, JSON.stringify(user));
@@ -33,4 +33,17 @@ export class AuthService {
       return null;
     }
   }
+}
+
+// "arpita.metange99@gmail.com" -> "Arpita Metange"
+function nameFromEmail(email: string): string {
+  const name = email
+    .split('@')[0]
+    .replace(/[0-9]/g, '')
+    .split(/[._\-+]+/)
+    .filter(Boolean)
+    .map((part) => part[0].toUpperCase() + part.slice(1).toLowerCase())
+    .join(' ');
+
+  return name || 'User';
 }
